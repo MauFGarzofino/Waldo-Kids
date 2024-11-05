@@ -17,47 +17,48 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
-import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
 
 class LocationService : Service() {
 
     private lateinit var locationManager: LocationManager
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    override fun onCreate() {
-        super.onCreate()
-        startForegroundService()
-        getLocation()
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService() // Inicia el servicio en primer plano
+        }
+        getLocation() // Comienza a obtener la ubicación
+        return START_STICKY
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
     private fun startForegroundService() {
         val channelId = "location_service_channel"
-        val channel = NotificationChannel(
-            channelId,
-            "Location Service",
-            NotificationManager.IMPORTANCE_DEFAULT
-        )
+        val channelName = "Location Service"
 
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.createNotificationChannel(channel)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationChannel = NotificationChannel(
+                channelId,
+                channelName,
+                NotificationManager.IMPORTANCE_LOW
+            )
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.createNotificationChannel(notificationChannel)
+        }
 
         val notification: Notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("Tracking Location")
-            .setContentText("Waldo Kids is tracking your location.")
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentText("Tracking your location in the background.")
+            .setSmallIcon(R.drawable.ic_launcher_background)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
         startForeground(1, notification)
     }
 
     private fun getLocation() {
-        locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
-
-        val isGPSEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-        val isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
         val locationListener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
@@ -65,8 +66,7 @@ class LocationService : Service() {
                 val longitude = location.longitude
                 val batteryLevel = getBatteryLevel()
 
-                Log.d("LocationService", "Latitude: $latitude, Longitude: $longitude, Battery: $batteryLevel%")
-
+                Log.d("LocationService", "Location updated to Latitude: $latitude, Longitude: $longitude")
                 sendLocationAndBatteryToServer(latitude, longitude, batteryLevel)
             }
 
@@ -75,56 +75,23 @@ class LocationService : Service() {
             override fun onProviderDisabled(provider: String) {}
         }
 
-        if (isNetworkEnabled) {
-            if (ActivityCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                ) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                // TODO: Consider calling
-                //    ActivityCompat#requestPermissions
-                // here to request the missing permissions, and then overriding
-                //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
-                //                                          int[] grantResults)
-                // to handle the case where the user grants the permission. See the documentation
-                // for ActivityCompat#requestPermissions for more details.
-                return
-            }
-            locationManager.requestLocationUpdates(
-                LocationManager.NETWORK_PROVIDER,
-                5000L,  // Intervalo de 10 segundos
-                1f,      // Distancia mínima de 5 metros
-                locationListener,
-                Looper.getMainLooper()
-            )
-        } else if (isGPSEnabled) {
-            if (ActivityCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                ) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                // TODO: Consider calling
-                //    ActivityCompat#requestPermissions
-                // here to request the missing permissions, and then overriding
-                //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
-                //                                          int[] grantResults)
-                // to handle the case where the user grants the permission. See the documentation
-                // for ActivityCompat#requestPermissions for more details.
-                return
-            }
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             locationManager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
-                10000L,
-                5f,
+                5000L,  // Intervalo de actualización de 5 segundos
+                1f,     // Cualquier cambio de distancia
                 locationListener,
                 Looper.getMainLooper()
             )
+            locationManager.requestLocationUpdates(
+                LocationManager.NETWORK_PROVIDER,
+                5000L,
+                0f,
+                locationListener,
+                Looper.getMainLooper()
+            )
+        } else {
+            Log.e("LocationService", "Location permission not granted")
         }
     }
 
@@ -138,10 +105,9 @@ class LocationService : Service() {
         intent.putExtra("latitude", latitude)
         intent.putExtra("longitude", longitude)
         intent.putExtra("batteryLevel", batteryLevel)
-        sendBroadcast(intent)
+        Log.d("LocationService", "Broadcasting location update: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%")
+        LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
     }
 
-    override fun onBind(intent: Intent?): IBinder? {
-        return null
-    }
+    override fun onBind(intent: Intent?): IBinder? = null
 }
