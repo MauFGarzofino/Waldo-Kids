@@ -15,11 +15,19 @@ import android.os.Bundle
 import android.os.Looper
 import android.util.Log
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.example.waldo_kids.API.REST
+import com.example.waldo_kids.Classes.Code
+import com.example.waldo_kids.Interfaces.ApiService
+import com.example.waldo_kids.Repository.KidRepository
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.squareup.picasso.Picasso
 
 class MainActivity : AppCompatActivity() {
 
@@ -27,21 +35,40 @@ class MainActivity : AppCompatActivity() {
         private const val LOCATION_PERMISSION_REQUEST_CODE = 100
     }
     private lateinit var firebaseAuth: FirebaseAuth
-
     private lateinit var locationTextView: TextView
     private lateinit var locationReceiver: BroadcastReceiver
+    private lateinit var codeGenerated: ConstraintLayout
+    private lateinit var kidRepository: KidRepository
+    private lateinit var userName: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        val intent = intent
+        val idKid = intent.getStringExtra("idKid")
+        val familyName = intent.getStringExtra("familyName")
+        val givenName = intent.getStringExtra("givenName")
+        val email = intent.getStringExtra("email")
+        val photoUrl = intent.getStringExtra("photoUrl")
+        Log.e("Imagen profile", photoUrl.toString() )
 
+        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java))
         firebaseAuth = FirebaseAuth.getInstance()
-
-        // TEST
         locationTextView = findViewById(R.id.locationTextView)
-        // TEST
+        codeGenerated = findViewById<ConstraintLayout>(R.id.codeGenerated)
+        userName = findViewById(R.id.userName)
 
-        // Configura el botón de logout
+        userName.text = familyName.toString()+ " " + givenName.toString();
+        Picasso.get()
+            .load(photoUrl.toString())
+            .placeholder(R.drawable.defaults)
+            .error(R.drawable.error)
+            .into(findViewById<ImageView>(R.id.imageProfile))
+
+
+
+        kidRepository.getCodeById( idKid.toString(),  Code(codeGenerated, this))
+
         val logoutButton = findViewById<Button>(R.id.logoutButton)
         logoutButton.setOnClickListener {
             logout()

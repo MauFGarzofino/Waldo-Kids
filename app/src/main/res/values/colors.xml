@@ -4,4 +4,5 @@
     <color name="white">#FFFFFFFF</color>
     <color name="color_screen">#f5f2ee</color>
     <color name="color_grow">#003448</color>
+    <color name="color_yellow">#ED9E46</color>
 </resources>
