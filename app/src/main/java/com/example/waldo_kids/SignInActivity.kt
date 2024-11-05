@@ -108,10 +108,6 @@ class SignInActivity : AppCompatActivity() {
             if (task.isSuccessful) {
                 val intent = Intent(this, MainActivity::class.java)
                     .putExtra("idKid", account.id.toString())!!
-                    .putExtra("familyName", account.familyName.toString())
-                    .putExtra("givenName", account.givenName.toString())
-                    .putExtra("email", account.email.toString())
-                    .putExtra("photoUrl", account.photoUrl.toString())
                 startActivity(intent)
                 finish()
             } else {

@@ -46,11 +46,6 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         val intent = intent
         val idKid = intent.getStringExtra("idKid")
-        val familyName = intent.getStringExtra("familyName")
-        val givenName = intent.getStringExtra("givenName")
-        val email = intent.getStringExtra("email")
-        val photoUrl = intent.getStringExtra("photoUrl")
-        Log.e("Imagen profile", photoUrl.toString() )
 
         kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java))
         firebaseAuth = FirebaseAuth.getInstance()
@@ -58,14 +53,12 @@ class MainActivity : AppCompatActivity() {
         codeGenerated = findViewById<ConstraintLayout>(R.id.codeGenerated)
         userName = findViewById(R.id.userName)
 
-        userName.text = familyName.toString()+ " " + givenName.toString();
+        userName.text = firebaseAuth.currentUser?.displayName.toString();
         Picasso.get()
-            .load(photoUrl.toString())
+            .load(firebaseAuth.currentUser?.photoUrl.toString())
             .placeholder(R.drawable.defaults)
             .error(R.drawable.error)
             .into(findViewById<ImageView>(R.id.imageProfile))
-
-
 
         kidRepository.getCodeById( idKid.toString(),  Code(codeGenerated, this))
 
