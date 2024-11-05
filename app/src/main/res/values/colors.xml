@@ -2,4 +2,6 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="color_screen">#f5f2ee</color>
+    <color name="color_grow">#003448</color>
 </resources>

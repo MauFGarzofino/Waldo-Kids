@@ -51,6 +51,8 @@ dependencies {
     implementation(libs.play.services.auth)
     implementation(libs.firebase.bom)
     implementation(libs.firebase.database.ktx)
+    implementation(libs.google.material)
+    implementation(libs.androidx.cardview)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
