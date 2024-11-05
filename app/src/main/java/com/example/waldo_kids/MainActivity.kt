@@ -8,22 +8,35 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.example.waldo_kids.API.REST
+import com.example.waldo_kids.Classes.Code
+import com.example.waldo_kids.Interfaces.ApiService
+import com.example.waldo_kids.Repository.KidRepository
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.example.waldo_kids.location.LocationHandler
 import com.example.waldo_kids.permission.PermissionManager
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.squareup.picasso.Picasso
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val LOCATION_PERMISSION_REQUEST_CODE = 100
     }
-
+    
     private lateinit var firebaseAuth: FirebaseAuth
     private lateinit var locationTextView: TextView
     private lateinit var locationReceiver: BroadcastReceiver
+    private lateinit var codeGenerated: ConstraintLayout
+    private lateinit var kidRepository: KidRepository
+    private lateinit var userName: TextView
 
     private val permissionManager by lazy { PermissionManager(this) }
     private val locationHandler by lazy { LocationHandler(this) }
@@ -31,11 +44,31 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        val intent = intent
+        val idKid = intent.getStringExtra("idKid")
 
+        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java))
         firebaseAuth = FirebaseAuth.getInstance()
         locationTextView = findViewById(R.id.locationTextView)
 
+        codeGenerated = findViewById<ConstraintLayout>(R.id.codeGenerated)
+        userName = findViewById(R.id.userName)
+
+        userName.text = firebaseAuth.currentUser?.displayName.toString();
+        Picasso.get()
+            .load(firebaseAuth.currentUser?.photoUrl.toString())
+            .placeholder(R.drawable.defaults)
+            .error(R.drawable.error)
+            .into(findViewById<ImageView>(R.id.imageProfile))
+
+        kidRepository.getCodeById( idKid.toString(),  Code(codeGenerated, this))
+
+        val logoutButton = findViewById<Button>(R.id.logoutButton)
+        logoutButton.setOnClickListener {
+
+
         findViewById<Button>(R.id.logoutButton).setOnClickListener {
+          
             logout()
         }
 
@@ -85,6 +118,6 @@ class MainActivity : AppCompatActivity() {
         val intent = Intent(this, SignInActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
         startActivity(intent)
-        finish()
+        finish() 
     }
 }
