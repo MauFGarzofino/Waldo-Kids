@@ -77,6 +77,9 @@ class SignInActivity : AppCompatActivity() {
 
     // Autenticarse en Firebase con el token de Google
     private fun firebaseAuthWithGoogle(idToken: String) {
+
+        Log.d(TAG, "JWT Token recibido: $idToken")
+
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         firebaseAuth.signInWithCredential(credential).addOnCompleteListener(this) { task ->
             if (task.isSuccessful) {

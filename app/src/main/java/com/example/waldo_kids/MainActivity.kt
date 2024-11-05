@@ -1,34 +1,76 @@
 package com.example.waldo_kids
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.util.Log
-import android.view.Surface
-import androidx.activity.compose.setContent
+import android.widget.Button
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.example.waldo_kids.R
+import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val LOCATION_PERMISSION_REQUEST_CODE = 100
     }
+    private lateinit var firebaseAuth: FirebaseAuth
+
+    private lateinit var locationTextView: TextView
+    private lateinit var locationReceiver: BroadcastReceiver
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Verificar permisos de ubicación
+        firebaseAuth = FirebaseAuth.getInstance()
+
+        // TEST
+        locationTextView = findViewById(R.id.locationTextView)
+        // TEST
+
+        // Configura el botón de logout
+        val logoutButton = findViewById<Button>(R.id.logoutButton)
+        logoutButton.setOnClickListener {
+            logout()
+        }
+
+        // TEST
+        // Inicializar el BroadcastReceiver
+        locationReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val latitude = intent?.getDoubleExtra("latitude", 0.0)
+                val longitude = intent?.getDoubleExtra("longitude", 0.0)
+                val batteryLevel = intent?.getIntExtra("batteryLevel", 0)
+
+                locationTextView.text = "Lat: $latitude, Long: $longitude, Battery: $batteryLevel%"
+            }
+        }
+
+        // Registrar el receptor
+        registerReceiver(locationReceiver, IntentFilter("LOCATION_UPDATE"))
+        // TEST
+
+        // Iniciar el servicio de ubicación en primer plano
+        val serviceIntent = Intent(this, LocationService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
+
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(
                 this,
@@ -36,19 +78,31 @@ class MainActivity : AppCompatActivity() {
                 LOCATION_PERMISSION_REQUEST_CODE
             )
         } else {
-            // Si ya tiene permisos, obtener la ubicación
             getLocation()
         }
+    }
+    //test
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(locationReceiver)
+    }
+    //test
+
+    private fun logout() {
+        firebaseAuth.signOut()
+        // Redirige al usuario a SignInActivity después del logout
+        val intent = Intent(this, SignInActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+        startActivity(intent)
+        finish() // Finaliza MainActivity para evitar que el usuario regrese con el botón de retroceso
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
             if ((grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)) {
-                // Si se otorgan permisos, obtener la ubicación
                 getLocation()
             } else {
-                // Si no se otorgan, muestra un mensaje
                 Log.e("MainActivity", "Location permission denied.")
             }
         }
