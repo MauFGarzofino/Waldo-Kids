@@ -109,7 +109,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var locationManager: LocationManager
-
     private fun getLocation() {
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
 
