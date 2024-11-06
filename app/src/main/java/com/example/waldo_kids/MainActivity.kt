@@ -16,7 +16,6 @@ import com.example.waldo_kids.Classes.Code
 import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.Repository.KidRepository
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import com.example.waldo_kids.location.LocationHandler
 import com.example.waldo_kids.permission.PermissionManager
 import com.google.firebase.auth.FirebaseAuth
 import com.squareup.picasso.Picasso
@@ -25,6 +24,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val LOCATION_PERMISSION_REQUEST_CODE = 100
+        private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 101
     }
 
     private lateinit var firebaseAuth: FirebaseAuth
@@ -35,7 +35,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var userName: TextView
 
     private val permissionManager by lazy { PermissionManager(this) }
-    private val locationHandler by lazy { LocationHandler(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,7 +64,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Solicitar permisos de ubicación si es necesario
-        requestLocationPermissionIfNeeded()
+        requestPermissionsIfNeeded()
 
         // Inicializar el BroadcastReceiver para recibir actualizaciones de ubicación
         locationReceiver = object : BroadcastReceiver() {
@@ -88,11 +87,13 @@ class MainActivity : AppCompatActivity() {
             .registerReceiver(locationReceiver, IntentFilter("LOCATION_UPDATE"))
     }
 
-    private fun requestLocationPermissionIfNeeded() {
-        if (permissionManager.hasLocationPermission()) {
-            locationHandler.initializeLocationUpdates()
-        } else {
+    private fun requestPermissionsIfNeeded() {
+        if (!permissionManager.hasLocationPermission()) {
             permissionManager.requestLocationPermission(this, LOCATION_PERMISSION_REQUEST_CODE)
+        } else if (!permissionManager.hasNotificationPermission()) {
+            permissionManager.requestNotificationPermission(this, NOTIFICATION_PERMISSION_REQUEST_CODE)
+        } else {
+            startLocationService()
         }
     }
 
@@ -102,11 +103,31 @@ class MainActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == LOCATION_PERMISSION_REQUEST_CODE && permissionManager.hasLocationPermission()) {
-            locationHandler.initializeLocationUpdates()
-        } else {
-            Log.e("MainActivity", "Location permission denied.")
+        when (requestCode) {
+            LOCATION_PERMISSION_REQUEST_CODE -> {
+                if (permissionManager.hasLocationPermission()) {
+                    if (!permissionManager.hasNotificationPermission()) {
+                        permissionManager.requestNotificationPermission(this, NOTIFICATION_PERMISSION_REQUEST_CODE)
+                    } else {
+                        startLocationService()
+                    }
+                } else {
+                    Log.e("MainActivity", "Location permission denied.")
+                }
+            }
+            NOTIFICATION_PERMISSION_REQUEST_CODE -> {
+                if (permissionManager.hasNotificationPermission()) {
+                    startLocationService()
+                } else {
+                    Log.e("MainActivity", "Notification permission denied.")
+                }
+            }
         }
+    }
+
+    private fun startLocationService() {
+        val serviceIntent = Intent(this, LocationService::class.java)
+        startForegroundService(serviceIntent)
     }
 
     override fun onDestroy() {

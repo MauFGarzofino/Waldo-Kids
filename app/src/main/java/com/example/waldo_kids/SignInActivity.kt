@@ -83,7 +83,7 @@ class SignInActivity : AppCompatActivity() {
 
     // Manejar el resultado del Sign-In con Google
     private fun handleSignInResult(task: Task<GoogleSignInAccount>) {
-        try {1
+        try {
             val account = task.getResult(ApiException::class.java)!!
             Log.d(TAG, "firebaseAuthWithGoogle:" + account.id)
             firebaseAuthWithGoogle(account.idToken!!, account)
