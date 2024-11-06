@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.rxandroid)
     implementation(libs.adapter.rxjava3)
     implementation(libs.retrofit)
+    implementation(libs.picasso.v28)
     implementation(libs.converter.gson)
     implementation(libs.okhttp)
     implementation(libs.logging.interceptor)

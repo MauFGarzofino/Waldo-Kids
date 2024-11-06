@@ -1,6 +1,5 @@
 package com.example.waldo_kids
 
-
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -12,8 +11,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import com.example.waldo_kids.API.REST
 import com.example.waldo_kids.Classes.Code
 import com.example.waldo_kids.Interfaces.ApiService
@@ -22,7 +19,6 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.example.waldo_kids.location.LocationHandler
 import com.example.waldo_kids.permission.PermissionManager
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
 import com.squareup.picasso.Picasso
 
 class MainActivity : AppCompatActivity() {
@@ -30,7 +26,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val LOCATION_PERMISSION_REQUEST_CODE = 100
     }
-    
+
     private lateinit var firebaseAuth: FirebaseAuth
     private lateinit var locationTextView: TextView
     private lateinit var locationReceiver: BroadcastReceiver
@@ -51,24 +47,20 @@ class MainActivity : AppCompatActivity() {
         firebaseAuth = FirebaseAuth.getInstance()
         locationTextView = findViewById(R.id.locationTextView)
 
-        codeGenerated = findViewById<ConstraintLayout>(R.id.codeGenerated)
+        codeGenerated = findViewById(R.id.codeGenerated)
         userName = findViewById(R.id.userName)
 
-        userName.text = firebaseAuth.currentUser?.displayName.toString();
+        userName.text = firebaseAuth.currentUser?.displayName.toString()
         Picasso.get()
             .load(firebaseAuth.currentUser?.photoUrl.toString())
             .placeholder(R.drawable.defaults)
             .error(R.drawable.error)
             .into(findViewById<ImageView>(R.id.imageProfile))
 
-        kidRepository.getCodeById( idKid.toString(),  Code(codeGenerated, this))
+        kidRepository.getCodeById(idKid.toString(), Code(codeGenerated, this))
 
         val logoutButton = findViewById<Button>(R.id.logoutButton)
         logoutButton.setOnClickListener {
-
-
-        findViewById<Button>(R.id.logoutButton).setOnClickListener {
-          
             logout()
         }
 
@@ -82,13 +74,18 @@ class MainActivity : AppCompatActivity() {
                 val longitude = intent?.getDoubleExtra("longitude", 0.0)
                 val batteryLevel = intent?.getIntExtra("batteryLevel", 0)
 
-                Log.d("MainActivity", "Received location update: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%")
-                locationTextView.text = "Lat: $latitude, Long: $longitude, Battery: $batteryLevel%"
+                Log.d(
+                    "MainActivity",
+                    "Received location update: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%"
+                )
+                locationTextView.text =
+                    "Lat: $latitude, Long: $longitude, Battery: $batteryLevel%"
             }
         }
 
         // Registrar el receptor
-        LocalBroadcastManager.getInstance(this).registerReceiver(locationReceiver, IntentFilter("LOCATION_UPDATE"))
+        LocalBroadcastManager.getInstance(this)
+            .registerReceiver(locationReceiver, IntentFilter("LOCATION_UPDATE"))
     }
 
     private fun requestLocationPermissionIfNeeded() {
@@ -99,7 +96,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == LOCATION_PERMISSION_REQUEST_CODE && permissionManager.hasLocationPermission()) {
             locationHandler.initializeLocationUpdates()
@@ -118,6 +119,6 @@ class MainActivity : AppCompatActivity() {
         val intent = Intent(this, SignInActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
         startActivity(intent)
-        finish() 
+        finish()
     }
 }
