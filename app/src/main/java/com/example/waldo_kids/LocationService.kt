@@ -20,16 +20,24 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.example.waldo_kids.API.REST
+import com.example.waldo_kids.Interfaces.ApiService
+import com.example.waldo_kids.Repository.LocationDataRepository
+import com.google.firebase.auth.FirebaseAuth
 
-class LocationService : Service() {
+class LocationService() : Service() {
 
     private lateinit var locationManager: LocationManager
+    private lateinit var locationDataRepository: LocationDataRepository
+    private lateinit var firebaseAuth: FirebaseAuth
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService() // Inicia el servicio en primer plano
         }
-        getLocation() // Comienza a obtener la ubicación
+        firebaseAuth = FirebaseAuth.getInstance()
+        locationDataRepository = LocationDataRepository(REST.getRestEngine().create(ApiService::class.java))
+        getLocation()
         return START_STICKY
     }
 
@@ -65,7 +73,6 @@ class LocationService : Service() {
                 val latitude = location.latitude
                 val longitude = location.longitude
                 val batteryLevel = getBatteryLevel()
-
                 Log.d("LocationService", "Location updated to Latitude: $latitude, Longitude: $longitude")
                 sendLocationAndBatteryToServer(latitude, longitude, batteryLevel)
             }
@@ -105,6 +112,8 @@ class LocationService : Service() {
         intent.putExtra("latitude", latitude)
         intent.putExtra("longitude", longitude)
         intent.putExtra("batteryLevel", batteryLevel)
+
+        locationDataRepository.sendDataLocation(LocationData(firebaseAuth.currentUser?.uid.toString(),latitude, longitude, batteryLevel))
         Log.d("LocationService", "Broadcasting location update: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%")
         LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
     }

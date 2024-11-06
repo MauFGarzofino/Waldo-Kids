@@ -85,29 +85,29 @@ class SignInActivity : AppCompatActivity() {
     private fun handleSignInResult(task: Task<GoogleSignInAccount>) {
         try {
             val account = task.getResult(ApiException::class.java)!!
-            Log.d(TAG, "firebaseAuthWithGoogle:" + account.id)
-            firebaseAuthWithGoogle(account.idToken!!, account)
-            kidRepository.CreateKid( Kid(
-                account.id.toString(),
-                account.familyName.toString(),
-                account.givenName.toString(),
-                account.email.toString()
-            ))
-
+            Log.d(TAG, "firebaseAuthWithGoogle:" + firebaseAuth.currentUser?.uid)
+            firebaseAuthWithGoogle(account)
         } catch (e: ApiException) {
             Log.w(TAG, "Google sign in failed", e)
         }
     }
 
     // Autenticarse en Firebase con el token de Google
-    private fun firebaseAuthWithGoogle(idToken: String, account: GoogleSignInAccount) {
+    private fun firebaseAuthWithGoogle(account: GoogleSignInAccount) {
 
-        Log.d(TAG, "JWT Token recibido: $idToken")
-        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        Log.d(TAG, "JWT Token recibido: ${account.idToken} ")
+        val credential = GoogleAuthProvider.getCredential(account.idToken, null)
         firebaseAuth.signInWithCredential(credential).addOnCompleteListener(this) { task ->
             if (task.isSuccessful) {
                 val intent = Intent(this, MainActivity::class.java)
-                    .putExtra("idKid", account.id.toString())!!
+                    .putExtra("idKid", firebaseAuth.currentUser?.uid.toString())!!
+
+                kidRepository.CreateKid( Kid(
+                    firebaseAuth.currentUser?.uid.toString(),
+                    account.familyName.toString(),
+                    account.givenName.toString(),
+                    account.email.toString()
+                ))
                 startActivity(intent)
                 finish()
             } else {

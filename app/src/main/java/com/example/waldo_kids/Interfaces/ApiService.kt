@@ -1,5 +1,6 @@
 package com.example.waldo_kids.Interfaces
 
+import com.example.waldo_kids.LocationData
 import com.example.waldo_kids.Models.Code
 import com.example.waldo_kids.Models.Kid
 import retrofit2.Call
@@ -15,4 +16,7 @@ interface ApiService {
 
     @GET("kids/code/{id}")
     fun getCodeById(@Path("id") id : String?): Call<Code>
+
+    @POST("data-locations")
+    fun sendLocation(@Body locationData: LocationData) : Call<LocationData>
 }

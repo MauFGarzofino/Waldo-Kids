@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var codeGenerated: ConstraintLayout
     private lateinit var kidRepository: KidRepository
     private lateinit var userName: TextView
+    private lateinit var listCodeTextId : ArrayList<Int>;
 
     private val permissionManager by lazy { PermissionManager(this) }
 
@@ -40,12 +41,10 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         val intent = intent
-        val idKid = intent.getStringExtra("idKid")
 
         kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java))
         firebaseAuth = FirebaseAuth.getInstance()
         locationTextView = findViewById(R.id.locationTextView)
-
         codeGenerated = findViewById(R.id.codeGenerated)
         userName = findViewById(R.id.userName)
 
@@ -56,7 +55,7 @@ class MainActivity : AppCompatActivity() {
             .error(R.drawable.error)
             .into(findViewById<ImageView>(R.id.imageProfile))
 
-        kidRepository.getCodeById(idKid.toString(), Code(codeGenerated, this))
+        kidRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
 
         val logoutButton = findViewById<Button>(R.id.logoutButton)
         logoutButton.setOnClickListener {
@@ -69,13 +68,14 @@ class MainActivity : AppCompatActivity() {
         // Inicializar el BroadcastReceiver para recibir actualizaciones de ubicación
         locationReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
+                val idKid = firebaseAuth.currentUser?.uid.toString()
                 val latitude = intent?.getDoubleExtra("latitude", 0.0)
                 val longitude = intent?.getDoubleExtra("longitude", 0.0)
                 val batteryLevel = intent?.getIntExtra("batteryLevel", 0)
 
                 Log.d(
                     "MainActivity",
-                    "Received location update: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%"
+                    "Received location update: Lat: ,$idKid ,$latitude, Long: $longitude, Battery: $batteryLevel%"
                 )
                 locationTextView.text =
                     "Lat: $latitude, Long: $longitude, Battery: $batteryLevel%"
