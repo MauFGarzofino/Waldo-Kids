@@ -20,16 +20,27 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.example.waldo_kids.API.REST
+import com.example.waldo_kids.Interfaces.ApiService
+import com.example.waldo_kids.Repository.LocationDataRepository
+import com.google.firebase.auth.FirebaseAuth
 
-class LocationService : Service() {
+class LocationService() : Service() {
 
     private lateinit var locationManager: LocationManager
+    private lateinit var locationDataRepository: LocationDataRepository
+    private lateinit var firebaseAuth: FirebaseAuth
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService() // Inicia el servicio en primer plano
+            startForegroundService() // Iniciamos el servidor en primer planoo
         }
-        getLocation() // Comienza a obtener la ubicación
+        firebaseAuth = FirebaseAuth.getInstance()
+        locationDataRepository = LocationDataRepository(
+            REST.getRestEngine().create(ApiService::class.java),
+            this
+        )
+        getLocation()
         return START_STICKY
     }
 
@@ -50,7 +61,7 @@ class LocationService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("Tracking Location")
             .setContentText("Tracking your location in the background.")
-            .setSmallIcon(R.drawable.ic_launcher_background)
+            .setSmallIcon(R.drawable.img)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
@@ -65,7 +76,6 @@ class LocationService : Service() {
                 val latitude = location.latitude
                 val longitude = location.longitude
                 val batteryLevel = getBatteryLevel()
-
                 Log.d("LocationService", "Location updated to Latitude: $latitude, Longitude: $longitude")
                 sendLocationAndBatteryToServer(latitude, longitude, batteryLevel)
             }
@@ -78,15 +88,15 @@ class LocationService : Service() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             locationManager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
-                5000L,  // Intervalo de actualización de 5 segundos
-                1f,     // Cualquier cambio de distancia
+                5000L, // Intervalo de actualización de 5 segundos
+                1f,
                 locationListener,
                 Looper.getMainLooper()
             )
             locationManager.requestLocationUpdates(
                 LocationManager.NETWORK_PROVIDER,
                 5000L,
-                0f,
+                1f,
                 locationListener,
                 Looper.getMainLooper()
             )
@@ -105,7 +115,9 @@ class LocationService : Service() {
         intent.putExtra("latitude", latitude)
         intent.putExtra("longitude", longitude)
         intent.putExtra("batteryLevel", batteryLevel)
-        Log.d("LocationService", "Broadcasting location update: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%")
+
+        Log.d("LocationService", "Sending location to server: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%")
+        locationDataRepository.sendDataLocation(LocationData(firebaseAuth.currentUser?.uid.toString(), latitude, longitude, batteryLevel))
         LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
     }
 

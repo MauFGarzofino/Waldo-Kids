@@ -22,4 +22,26 @@ class PermissionManager(private val context: Context) {
             requestCode
         )
     }
+
+    // Verificar si el permiso de notificación ha sido concedido (para Android 13 o superior)
+    fun hasNotificationPermission(): Boolean {
+        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true // Permiso implícito en versiones anteriores a Android 13
+        }
+    }
+
+    // Solicitar permiso de notificación (para Android 13 o superior)
+    fun requestNotificationPermission(activity: MainActivity, requestCode: Int) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.requestPermissions(
+                activity,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                requestCode
+            )
+        }
+    }
 }
