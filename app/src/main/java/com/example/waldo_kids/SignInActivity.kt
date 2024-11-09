@@ -1,5 +1,6 @@
 package com.example.waldo_kids
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -14,21 +15,13 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.Api
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.tasks.Task
-import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.create
 
 class SignInActivity : AppCompatActivity() {
 
@@ -38,9 +31,10 @@ class SignInActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "GoogleSignIn"
+        private const val PREFS_NAME = "com.example.waldo_kids"
+        private const val FIRST_RUN_KEY = "first_run"
     }
 
-    // Usaremos ActivityResultLauncher en lugar de startActivityForResult
     private lateinit var googleSignInLauncher: ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +52,11 @@ class SignInActivity : AppCompatActivity() {
 
         googleSignInClient = GoogleSignIn.getClient(this, gso)
 
+        // Verificar si es la primera ejecución y cerrar sesión si es así
+        if (isFirstRun()) {
+            signOutFromGoogle() // Cerrar sesión en la primera instalación
+        }
+
         // Inicializando el ActivityResultLauncher para Google Sign-In
         googleSignInLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -72,13 +71,28 @@ class SignInActivity : AppCompatActivity() {
             signInWithGoogle()
         }
 
-        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java))
+        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java), this)
     }
 
-    // Iniciar el proceso de Google Sign-In usando ActivityResultLauncher
+    private fun isFirstRun(): Boolean {
+        val sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val isFirstRun = sharedPreferences.getBoolean(FIRST_RUN_KEY, true)
+        if (isFirstRun) {
+            sharedPreferences.edit().putBoolean(FIRST_RUN_KEY, false).apply()
+        }
+        return isFirstRun
+    }
+
     private fun signInWithGoogle() {
         val signInIntent = googleSignInClient.signInIntent
         googleSignInLauncher.launch(signInIntent)
+    }
+
+    private fun signOutFromGoogle() {
+        firebaseAuth.signOut()
+        googleSignInClient.signOut().addOnCompleteListener {
+            Log.d("SignInActivity", "Logged out from Google for first run setup")
+        }
     }
 
     // Manejar el resultado del Sign-In con Google
@@ -94,31 +108,56 @@ class SignInActivity : AppCompatActivity() {
 
     // Autenticarse en Firebase con el token de Google
     private fun firebaseAuthWithGoogle(account: GoogleSignInAccount) {
-
-        Log.d(TAG, "JWT Token recibido: ${account.idToken} ")
+        Log.d(TAG, "JWT Token recibido: ${account.idToken}")
         val credential = GoogleAuthProvider.getCredential(account.idToken, null)
         firebaseAuth.signInWithCredential(credential).addOnCompleteListener(this) { task ->
             if (task.isSuccessful) {
                 val intent = Intent(this, MainActivity::class.java)
-                    .putExtra("idKid", firebaseAuth.currentUser?.uid.toString())!!
+                    .putExtra("idKid", firebaseAuth.currentUser?.uid.toString())
 
-                kidRepository.CreateKid( Kid(
+                Log.d(TAG, "UID usado ${firebaseAuth.currentUser?.uid.toString()}")
+
+                // Llama a createKid y maneja la respuesta
+                kidRepository.createKid(Kid(
                     firebaseAuth.currentUser?.uid.toString(),
                     account.familyName.toString(),
                     account.givenName.toString(),
-                    account.email.toString()
-                ))
-                startActivity(intent)
-                finish()
+                    account.email.toString(),
+                    "kid"
+                )).enqueue(object : Callback<Kid> {
+                    override fun onResponse(call: Call<Kid>, response: Response<Kid>) {
+                        if (response.isSuccessful) {
+                            val token = response.body()?.token
+                            if (token != null) {
+                                saveToken(token) // Guardar token en SharedPreferences
+                            }
+                            startActivity(intent)
+                            finish()
+                        } else {
+                            Log.e(TAG, "Error en la respuesta: datos no enviados")
+                        }
+                    }
+
+                    override fun onFailure(call: Call<Kid>, t: Throwable) {
+                        Log.e(TAG, "Error al crear el usuario", t)
+                    }
+                })
             } else {
                 Log.w(TAG, "signInWithCredential:failure", task.exception)
             }
         }
     }
 
+    private fun saveToken(token: String) {
+        val sharedPreferences = getSharedPreferences("auth", Context.MODE_PRIVATE)
+        with(sharedPreferences.edit()) {
+            putString("jwt_token", token)
+            apply()
+        }
+    }
+
     override fun onStart() {
         super.onStart()
-        // Si el usuario ya está autenticado, redirigir a MainActivity
         if (firebaseAuth.currentUser != null) {
             val intent = Intent(this, MainActivity::class.java)
             startActivity(intent)

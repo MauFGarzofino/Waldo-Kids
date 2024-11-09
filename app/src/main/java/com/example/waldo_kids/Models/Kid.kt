@@ -5,4 +5,6 @@ data class Kid(
     val familyName: String,
     val givenName: String,
     val email: String,
+    val role: String,
+    val token: String? = null
 )

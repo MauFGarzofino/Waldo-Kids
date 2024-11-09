@@ -1,5 +1,6 @@
 package com.example.waldo_kids.Repository
 
+import android.content.Context
 import android.util.Log
 import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.LocationData
@@ -12,42 +13,44 @@ import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 
-class KidRepository (private val apiService: ApiService) {
+class KidRepository(private val apiService: ApiService, private val context: Context) {
 
-    fun CreateKid(kid: Kid){
-        CoroutineScope(Dispatchers.IO).launch {
-            apiService.createKid(kid).enqueue(object : Callback<Kid> {
-                override fun onResponse(call: Call<Kid>, response: Response<Kid>) {
-                    if (response.isSuccessful) {
-                        Log.e("Send Data", "datos enviados")
-                        val createdUser = response.body()
-                    } else {
-                        Log.e("Send Data", "datos no enviados")
-                    }
-                }
-                override fun onFailure(call: Call<Kid>, t: Throwable) {
-                }
-            })
-        }
+    // Devuelve la llamada para que sea manejada en SignInActivity
+    fun createKid(kid: Kid): Call<Kid> {
+        return apiService.createKid(kid)
     }
-    fun getCodeById(id: String?, coder: com.example.waldo_kids.Classes.Code){
-        CoroutineScope(Dispatchers.IO).launch {
-            apiService.getCodeById(id).enqueue(object : Callback<Code> {
 
+    // Recupera el token almacenado en SharedPreferences
+    private fun getToken(): String? {
+        val sharedPreferences = context.getSharedPreferences("auth", Context.MODE_PRIVATE)
+        return sharedPreferences.getString("jwt_token", null)
+    }
+
+    fun getCodeById(id: String?, coder: com.example.waldo_kids.Classes.Code) {
+        val token = getToken()
+        Log.e("TOKEN AUTH", "NTOKE ${token}")
+        if (token == null) {
+            Log.e("AuthError", "No se encontró el token JWT en SharedPreferences")
+            return
+        }
+
+        // Pasa el token en el encabezado Authorization
+        CoroutineScope(Dispatchers.IO).launch {
+            apiService.getCodeById(id, "Bearer $token").enqueue(object : Callback<Code> {
                 override fun onResponse(call: Call<Code>, response: Response<Code>) {
                     if (response.isSuccessful) {
                         val code = response.body()
-
-                        if (code != null) {
-                            coder.generateCode(code.code)
-                        };
+                        code?.let {
+                            coder.generateCode(it.code)
+                        }
                         Log.e("Code recibido", code.toString())
                     } else {
-                        Log.e("Code no recibido", "codigo no recibido")
+                        Log.e("Code no recibido", "Error en la respuesta del servidor: ${response.code()}")
                     }
                 }
-                override fun onFailure(call: Call<Code>, t: Throwable) {
 
+                override fun onFailure(call: Call<Code>, t: Throwable) {
+                    Log.e("Error", "Error en la solicitud de código de vinculación", t)
                 }
             })
         }

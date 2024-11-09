@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.ui.text.toUpperCase
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import com.example.waldo_kids.MainActivity
@@ -21,7 +22,7 @@ class Code(val constrainLayout : ConstraintLayout, val mainActivity : MainActivi
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            textView.text = code[i].toString()
+            textView.text = code[i].toString().uppercase()
             textView.setTextColor(Color.parseColor("#003448"))
             textView.setBackgroundColor(Color.parseColor(("#ffffff")))
             textView.setTypeface(null, Typeface.BOLD)

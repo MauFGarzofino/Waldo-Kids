@@ -4,11 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import com.example.waldo_kids.API.REST
@@ -17,6 +19,9 @@ import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.Repository.KidRepository
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.example.waldo_kids.permission.PermissionManager
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.squareup.picasso.Picasso
 
@@ -33,16 +38,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var codeGenerated: ConstraintLayout
     private lateinit var kidRepository: KidRepository
     private lateinit var userName: TextView
-    private lateinit var listCodeTextId : ArrayList<Int>;
 
     private val permissionManager by lazy { PermissionManager(this) }
+    private lateinit var googleSignInClient: GoogleSignInClient
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        val intent = intent
 
-        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java))
+        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java), this)
         firebaseAuth = FirebaseAuth.getInstance()
         locationTextView = findViewById(R.id.locationTextView)
         codeGenerated = findViewById(R.id.codeGenerated)
@@ -55,6 +60,13 @@ class MainActivity : AppCompatActivity() {
             .error(R.drawable.error)
             .into(findViewById<ImageView>(R.id.imageProfile))
 
+        // cliente de Google Sign-In
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(getString(R.string.web_client_id))
+            .requestEmail()
+            .build()
+        googleSignInClient = GoogleSignIn.getClient(this, gso)
+
         kidRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
 
         val logoutButton = findViewById<Button>(R.id.logoutButton)
@@ -62,7 +74,7 @@ class MainActivity : AppCompatActivity() {
             logout()
         }
 
-        // Solicitar permisos de ubicación si es necesario
+        // Solicitar permisos de ubicación
         requestPermissionsIfNeeded()
 
         // Inicializar el BroadcastReceiver para recibir actualizaciones de ubicación
@@ -87,6 +99,7 @@ class MainActivity : AppCompatActivity() {
             .registerReceiver(locationReceiver, IntentFilter("LOCATION_UPDATE"))
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun requestPermissionsIfNeeded() {
         if (!permissionManager.hasLocationPermission()) {
             permissionManager.requestLocationPermission(this, LOCATION_PERMISSION_REQUEST_CODE)
@@ -97,6 +110,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -125,6 +139,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun startLocationService() {
         val serviceIntent = Intent(this, LocationService::class.java)
         startForegroundService(serviceIntent)
@@ -137,9 +152,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun logout() {
         firebaseAuth.signOut()
-        val intent = Intent(this, SignInActivity::class.java)
-        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-        startActivity(intent)
-        finish()
+        googleSignInClient.signOut().addOnCompleteListener(this) {
+            // Eliminamos el token guardado
+            val sharedPreferences = getSharedPreferences("auth", Context.MODE_PRIVATE)
+            sharedPreferences.edit().remove("jwt_token").apply()
+
+            // Redirige al usuario a la pantalla de inicio de sesión
+            val intent = Intent(this, SignInActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+            startActivity(intent)
+            finish()
+        }
     }
 }
