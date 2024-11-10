@@ -33,7 +33,6 @@ class LocationDataRepository(private val apiService: ApiService, private val con
                         Log.e("Location not sent to database", "Error: ${response.code()} - ${response.message()}")
                     }
                 }
-
                 override fun onFailure(call: Call<LocationData>, t: Throwable) {
                     Log.e("Location Error", "Failed to send location data", t)
                 }
