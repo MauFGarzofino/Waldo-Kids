@@ -18,6 +18,7 @@ import com.example.waldo_kids.Classes.Code
 import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.Repository.KidRepository
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.example.waldo_kids.Repository.CodeRepository
 import com.example.waldo_kids.permission.PermissionManager
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
@@ -37,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var locationReceiver: BroadcastReceiver
     private lateinit var codeGenerated: ConstraintLayout
     private lateinit var kidRepository: KidRepository
+    private lateinit var codeRepository: CodeRepository
     private lateinit var userName: TextView
 
     private val permissionManager by lazy { PermissionManager(this) }
@@ -47,7 +49,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java), this)
+       // kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java), this)
+        codeRepository = CodeRepository(REST.getRestEngine().create(ApiService::class.java), this)
         firebaseAuth = FirebaseAuth.getInstance()
         locationTextView = findViewById(R.id.locationTextView)
         codeGenerated = findViewById(R.id.codeGenerated)
@@ -67,7 +70,8 @@ class MainActivity : AppCompatActivity() {
             .build()
         googleSignInClient = GoogleSignIn.getClient(this, gso)
 
-        kidRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
+        //kidRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
+        codeRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
 
         val logoutButton = findViewById<Button>(R.id.logoutButton)
         logoutButton.setOnClickListener {
