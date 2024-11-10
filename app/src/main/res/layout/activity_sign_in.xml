@@ -8,6 +8,7 @@
     android:background="@color/color_screen"
     android:padding="16dp">
 
+
     <ImageView
         android:id="@+id/imageProfile"
         android:layout_width="248dp"
