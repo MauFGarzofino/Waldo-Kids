@@ -1,8 +1,11 @@
 package com.example.waldo_kids.Interfaces
 
+import com.example.waldo_kids.DTO.CreateCodeDTO
 import com.example.waldo_kids.LocationData
 import com.example.waldo_kids.Models.Code
+import com.example.waldo_kids.Models.EnrollmentParent
 import com.example.waldo_kids.Models.Kid
+import io.reactivex.rxjava3.core.Observable
 import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -14,15 +17,21 @@ interface ApiService {
     @POST("users")
     fun createKid(@Body Kid: Kid): Call<Kid>
 
-    @GET("users/code/{id}")
-    fun getCodeById(
-        @Path("id") id: String?,
-        @Header("Authorization") authHeader: String
-    ): Call<Code>
-
     @POST("data-locations")
     fun sendLocation(
         @Body locationData: LocationData,
         @Header("Authorization") authHeader: String
     ): Call<LocationData>
+
+    @POST("codes")
+    fun getLastCode(
+        @Body createCodeDTO:CreateCodeDTO,
+        @Header("Authorization") authHeader: String
+    ): Call<Code>
+
+    @GET("enrollments-fathers/{id_Kid}")
+    fun getAllParentsByIDKid(
+        @Path("id_Kid") id_Kid: String,
+        @Header("Authorization") authHeader: String?
+    ): Observable<List<EnrollmentParent>>
 }

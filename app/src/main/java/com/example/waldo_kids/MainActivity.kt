@@ -18,12 +18,17 @@ import com.example.waldo_kids.Classes.Code
 import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.Repository.KidRepository
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.waldo_kids.API.Observer
+import com.example.waldo_kids.Repository.CodeRepository
 import com.example.waldo_kids.permission.PermissionManager
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.squareup.picasso.Picasso
+import io.reactivex.rxjava3.disposables.CompositeDisposable
 
 class MainActivity : AppCompatActivity() {
 
@@ -37,7 +42,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var locationReceiver: BroadcastReceiver
     private lateinit var codeGenerated: ConstraintLayout
     private lateinit var kidRepository: KidRepository
+    private lateinit var codeRepository: CodeRepository
     private lateinit var userName: TextView
+    private lateinit var observer : Observer
+    private lateinit var disposable: CompositeDisposable
+    private lateinit var recyclerView: RecyclerView
 
     private val permissionManager by lazy { PermissionManager(this) }
     private lateinit var googleSignInClient: GoogleSignInClient
@@ -47,11 +56,17 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java), this)
+       // kidRepository = KidRepository(REST.getRestEngine().create(ApiService::class.java), this)
+        codeRepository = CodeRepository(REST.getRestEngine().create(ApiService::class.java), this)
         firebaseAuth = FirebaseAuth.getInstance()
         locationTextView = findViewById(R.id.locationTextView)
         codeGenerated = findViewById(R.id.codeGenerated)
         userName = findViewById(R.id.userName)
+        observer = Observer()
+        disposable = CompositeDisposable()
+        recyclerView = findViewById(R.id.recycleParents)
+        recyclerView.layoutManager = LinearLayoutManager(this)
+
 
         userName.text = firebaseAuth.currentUser?.displayName.toString()
         Picasso.get()
@@ -67,7 +82,8 @@ class MainActivity : AppCompatActivity() {
             .build()
         googleSignInClient = GoogleSignIn.getClient(this, gso)
 
-        kidRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
+        //kidRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
+        codeRepository.getCodeById(firebaseAuth.currentUser?.uid.toString(), Code(codeGenerated, this))
 
         val logoutButton = findViewById<Button>(R.id.logoutButton)
         logoutButton.setOnClickListener {
@@ -97,6 +113,8 @@ class MainActivity : AppCompatActivity() {
         // Registrar el receptor
         LocalBroadcastManager.getInstance(this)
             .registerReceiver(locationReceiver, IntentFilter("LOCATION_UPDATE"))
+
+        disposable.add(observer.observeData(REST.getRestEngine().create(ApiService::class.java), this))
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
@@ -148,6 +166,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         LocalBroadcastManager.getInstance(this).unregisterReceiver(locationReceiver)
+        disposable.clear()
     }
 
     private fun logout() {

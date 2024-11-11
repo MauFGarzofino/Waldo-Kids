@@ -116,12 +116,13 @@ class SignInActivity : AppCompatActivity() {
                     .putExtra("idKid", firebaseAuth.currentUser?.uid.toString())
 
                 Log.d(TAG, "UID usado ${firebaseAuth.currentUser?.uid.toString()}")
-
                 // Llama a createKid y maneja la respuesta
                 kidRepository.createKid(Kid(
                     firebaseAuth.currentUser?.uid.toString(),
                     account.familyName.toString(),
                     account.givenName.toString(),
+                    account.photoUrl.toString(),
+                    firebaseAuth.currentUser?.phoneNumber.toString(),
                     account.email.toString(),
                     "kid"
                 )).enqueue(object : Callback<Kid> {
