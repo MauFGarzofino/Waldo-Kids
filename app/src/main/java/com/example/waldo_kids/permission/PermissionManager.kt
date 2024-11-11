@@ -1,11 +1,11 @@
 package com.example.waldo_kids.permission
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.example.waldo_kids.MainActivity
 
 class PermissionManager(private val context: Context) {
 
@@ -15,7 +15,7 @@ class PermissionManager(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun requestLocationPermission(activity: MainActivity, requestCode: Int) {
+    fun requestLocationPermission(activity: Activity, requestCode: Int) {
         ActivityCompat.requestPermissions(
             activity,
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
@@ -23,19 +23,17 @@ class PermissionManager(private val context: Context) {
         )
     }
 
-    // Verificar si el permiso de notificación ha sido concedido (para Android 13 o superior)
     fun hasNotificationPermission(): Boolean {
         return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 context, Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
         } else {
-            true // Permiso implícito en versiones anteriores a Android 13
+            true
         }
     }
 
-    // Solicitar permiso de notificación (para Android 13 o superior)
-    fun requestNotificationPermission(activity: MainActivity, requestCode: Int) {
+    fun requestNotificationPermission(activity: Activity, requestCode: Int) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             ActivityCompat.requestPermissions(
                 activity,
