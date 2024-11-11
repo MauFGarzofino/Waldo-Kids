@@ -18,16 +18,16 @@ interface ApiService {
     fun createKid(@Body Kid: Kid): Call<Kid>
 
     @POST("data-locations")
-    fun sendLocation(
+    suspend fun sendLocation(
         @Body locationData: LocationData,
         @Header("Authorization") authHeader: String
-    ): Call<LocationData>
+    ): LocationData
 
     @POST("codes")
-    fun getLastCode(
-        @Body createCodeDTO:CreateCodeDTO,
+    suspend fun getLastCode(
+        @Body createCodeDTO: CreateCodeDTO,
         @Header("Authorization") authHeader: String
-    ): Call<Code>
+    ): Code
 
     @GET("enrollments-fathers/{id_Kid}")
     fun getAllParentsByIDKid(

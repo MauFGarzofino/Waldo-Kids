@@ -24,6 +24,9 @@ import com.example.waldo_kids.API.REST
 import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.Repository.LocationDataRepository
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class LocationService() : Service() {
 
@@ -33,7 +36,7 @@ class LocationService() : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService() // Iniciamos el servidor en primer planoo
+            startForegroundService() // Iniciamos el servidor en primer plano
         }
         firebaseAuth = FirebaseAuth.getInstance()
         locationDataRepository = LocationDataRepository(
@@ -88,14 +91,14 @@ class LocationService() : Service() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             locationManager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
-                5000L, // Intervalo de actualización de 5 segundos
+                1000L, // Intervalo de actualización de 1 segundo
                 1f,
                 locationListener,
                 Looper.getMainLooper()
             )
             locationManager.requestLocationUpdates(
                 LocationManager.NETWORK_PROVIDER,
-                5000L,
+                1000L,
                 1f,
                 locationListener,
                 Looper.getMainLooper()
@@ -117,7 +120,14 @@ class LocationService() : Service() {
         intent.putExtra("batteryLevel", batteryLevel)
 
         Log.d("LocationService", "Sending location to server: Lat: $latitude, Long: $longitude, Battery: $batteryLevel%")
-        locationDataRepository.sendDataLocation(LocationData(firebaseAuth.currentUser?.uid.toString(), latitude, longitude, batteryLevel))
+
+        // Llamada en una coroutine para la función suspendida
+        CoroutineScope(Dispatchers.IO).launch {
+            locationDataRepository.sendDataLocation(
+                LocationData(firebaseAuth.currentUser?.uid.toString(), latitude, longitude, batteryLevel)
+            )
+        }
+
         LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
     }
 
