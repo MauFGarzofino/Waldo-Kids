@@ -22,7 +22,6 @@ class Observer() {
         val nestToken : NestToken = NestToken.instance
         private var firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()
         private lateinit var parentAdapter : ParentAdapter
-        private lateinit var recyclerView: RecyclerView
 
         fun observeData(apiService: ApiService, activity: Activity) : Disposable{
             val recyclerView = activity.findViewById<RecyclerView>(R.id.recycleParents)

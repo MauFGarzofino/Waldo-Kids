@@ -6,6 +6,8 @@ data class EnrollmentParent(
     val id_kid: String,
     val familyName: String,
     val givenName: String,
+    val photo: String,
+    val phone: String,
     val role: String,
     val email: String,
     val isActive: String,
