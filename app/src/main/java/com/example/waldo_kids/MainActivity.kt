@@ -12,6 +12,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.waldo_kids.API.Observer
 import com.example.waldo_kids.API.REST
 import com.example.waldo_kids.Classes.Code
 import com.example.waldo_kids.Interfaces.ApiService
@@ -37,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var broadcastHandler: BroadcastHandler
     private lateinit var recyclerView: RecyclerView
     private lateinit var disposable: CompositeDisposable
+    private lateinit var observer : Observer
 
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,12 +84,13 @@ class MainActivity : AppCompatActivity() {
         recyclerView.layoutManager = LinearLayoutManager(this)
 
         disposable = CompositeDisposable()
+        observer = Observer()
         permissionsHandler = PermissionsHandler(this)
         broadcastHandler = BroadcastHandler(this, firebaseAuth, findViewById(R.id.locationTextView))
-
         permissionsHandler.requestPermissionsIfNeeded {
             startLocationService()
         }
+        observer.observeData(REST.getRestEngine().create(ApiService::class.java), this)
     }
 
     private fun setupLogoutButton() {
@@ -104,6 +107,7 @@ class MainActivity : AppCompatActivity() {
                 Log.e("MainActivity", "Error fetching code", error)
             }
         }
+
     }
 
     @RequiresApi(Build.VERSION_CODES.O)

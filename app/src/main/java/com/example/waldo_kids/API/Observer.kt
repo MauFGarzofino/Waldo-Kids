@@ -37,7 +37,7 @@ class Observer() {
                 .observeOn(AndroidSchedulers.mainThread())
 
             val disposable = observable.subscribe ({
-                    dataList -> parentAdapter = ParentAdapter(dataList)
+                    dataList -> parentAdapter = ParentAdapter(dataList, activity)
                     recyclerView.adapter = parentAdapter
                }, {
                    error ->
