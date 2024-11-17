@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.waldo_kids.API.Observer
 import com.example.waldo_kids.API.REST
 import com.example.waldo_kids.Classes.Code
+import com.example.waldo_kids.Classes.QrCodeDialog
 import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.Repository.CodeRepository
 import com.example.waldo_kids.permission.PermissionsHandler
@@ -50,7 +51,7 @@ class MainActivity : AppCompatActivity() {
         initGoogleSignIn()
         initRepositories()
         initViewComponents()
-        setupLogoutButton()
+        setupButtons()
         fetchCodeForUser()
 
         // register broadcast receiver
@@ -93,7 +94,7 @@ class MainActivity : AppCompatActivity() {
         observer.observeData(REST.getRestEngine().create(ApiService::class.java), this)
     }
 
-    private fun setupLogoutButton() {
+    private fun setupButtons() {
         findViewById<Button>(R.id.logoutButton).setOnClickListener { logout() }
     }
 
@@ -107,7 +108,6 @@ class MainActivity : AppCompatActivity() {
                 Log.e("MainActivity", "Error fetching code", error)
             }
         }
-
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
