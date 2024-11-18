@@ -96,6 +96,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupButtons() {
         findViewById<Button>(R.id.logoutButton).setOnClickListener { logout() }
+        findViewById<Button>(R.id.generateCodeButton).setOnClickListener { fetchCodeForUser() }
     }
 
     private fun fetchCodeForUser() {
