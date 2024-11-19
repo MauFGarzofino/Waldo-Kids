@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.compose.ui.text.toUpperCase
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
+import com.example.waldo_kids.Interfaces.IButtonAction
 import com.example.waldo_kids.MainActivity
 
 class Code(val constrainLayout : ConstraintLayout, val mainActivity : MainActivity) {
@@ -45,8 +46,12 @@ class Code(val constrainLayout : ConstraintLayout, val mainActivity : MainActivi
                 constraintSet.connect(textView.id, ConstraintSet.TOP, constrainLayout.id, ConstraintSet.TOP, 32)
 //                constraintSet.centerHorizontally(textView.id, constrainLayout.id)
             }
-            CopyButton.enableCopyButton(mainActivity, listTextCopyId)
+            executeButtons(CopyButton(mainActivity), listTextCopyId)
+            executeButtons(GenerateQrButton(mainActivity), listTextCopyId)
             constraintSet.applyTo(constrainLayout)
         }
+    }
+    private fun executeButtons(buttonAction : IButtonAction, listText : ArrayList<TextView>){
+        buttonAction.executeAction(listText)
     }
 }
