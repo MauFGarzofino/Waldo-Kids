@@ -116,10 +116,9 @@ class MainActivity : AppCompatActivity() {
 
                 val connectionStatusDto = ConnectionStatusDto(
                     userId = userId,
-                    isConnected = isConnected,
+                    connectionStatus = isConnected.toString(),
                     lastChecked = getCurrentTimestamp()
                 )
-
                 if (!isConnected) {
                     // Guardar en caché si no hay conexión
                     connectionStatusCache.saveConnectionStatus(connectionStatusDto)
