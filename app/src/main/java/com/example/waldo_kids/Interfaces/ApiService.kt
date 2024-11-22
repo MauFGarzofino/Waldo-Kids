@@ -1,5 +1,6 @@
 package com.example.waldo_kids.Interfaces
 
+import com.example.waldo_kids.DTO.ConnectionStatusDto
 import com.example.waldo_kids.DTO.CreateCodeDTO
 import com.example.waldo_kids.LocationData
 import com.example.waldo_kids.Models.Code
@@ -34,4 +35,10 @@ interface ApiService {
         @Path("id_Kid") id_Kid: String,
         @Header("Authorization") authHeader: String?
     ): Observable<List<EnrollmentParent>>
+
+    @POST("connection-status/update")
+    fun updateConnectionStatus(
+        @Body connectionStatusDto: ConnectionStatusDto,
+        @Header("Authorization") authHeader: String
+    ): Call<Void>
 }

@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.waldo_kids.API.Observer
 import com.example.waldo_kids.API.REST
 import com.example.waldo_kids.Classes.Code
-import com.example.waldo_kids.Classes.QrCodeDialog
 import com.example.waldo_kids.Interfaces.ApiService
 import com.example.waldo_kids.Repository.CodeRepository
 import com.example.waldo_kids.permission.PermissionsHandler
@@ -27,6 +26,18 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import io.reactivex.rxjava3.disposables.CompositeDisposable
+import android.os.Handler
+import android.os.Looper
+import com.example.waldo_kids.DTO.ConnectionStatusDto
+import com.example.waldo_kids.utils.ConnectivityChecker
+import com.example.waldo_kids.Repository.ConnectionStatusRepository
+import com.example.waldo_kids.utils.ConnectionStatusCache
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -40,6 +51,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var disposable: CompositeDisposable
     private lateinit var observer : Observer
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var connectivityChecker: ConnectivityChecker
+    private lateinit var connectionStatusRepository: ConnectionStatusRepository
+
 
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +71,76 @@ class MainActivity : AppCompatActivity() {
 
         // register broadcast receiver
         broadcastHandler.registerReceiver()
+        connectivityChecker = ConnectivityChecker(this)
+
+        startConnectivityCheck()
+        connectionStatusRepository = ConnectionStatusRepository(REST.getRestEngine().create(ApiService::class.java), this)
+        updateConnectionStatusPeriodically()
+    }
+
+    private fun startConnectivityCheck() {
+        handler.post(object : Runnable {
+            override fun run() {
+                checkConnectivity()
+                handler.postDelayed(this, 5000) // Ejecutar cada 5 segundos
+            }
+        })
+    }
+
+    private fun checkConnectivity() {
+        val connectivityChecker = ConnectivityChecker(this)
+
+        if (!connectivityChecker.isNetworkAvailable()) {
+            Log.e("Connectivity", "PRUEBA No network available")
+        } else {
+            // Usa coroutines para llamar al método suspendido
+            lifecycleScope.launch {
+                val hasInternet = connectivityChecker.isInternetAccessible()
+                if (!hasInternet) {
+                    Log.e("Connectivity", "PRUEBA No internet access")
+                } else {
+                    Log.d("Connectivity", "PRUEBA Internet is accessible")
+                }
+            }
+        }
+    }
+
+    private fun updateConnectionStatusPeriodically() {
+        val connectivityChecker = ConnectivityChecker(this)
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        val connectionStatusCache = ConnectionStatusCache(this)
+
+        lifecycleScope.launch {
+            while (true) {
+                val isConnected = connectivityChecker.isNetworkAvailable() && connectivityChecker.isInternetAccessible()
+
+                val connectionStatusDto = ConnectionStatusDto(
+                    userId = userId,
+                    connectionStatus = isConnected.toString()
+                )
+                if (!isConnected) {
+                    // Guardar en caché si no hay conexión
+                    connectionStatusCache.saveConnectionStatus(connectionStatusDto)
+                } else {
+                    // Enviar todos los registros almacenados
+                    val cachedStatuses = connectionStatusCache.getConnectionStatusCache()
+                    cachedStatuses.forEach { cachedStatus ->
+                        connectionStatusRepository.updateConnectionStatus(cachedStatus)
+                    }
+                    // Enviar el estado actual y limpiar la caché
+                    connectionStatusRepository.updateConnectionStatus(connectionStatusDto)
+                    connectionStatusCache.clearCache()
+                }
+
+                // Esperar 5 segundos antes de repetir
+                delay(5000)
+            }
+        }
+    }
+
+    fun getCurrentTimestamp(): String {
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        return dateFormat.format(Date())
     }
 
     private fun initFirebaseAuth() {
@@ -143,5 +228,6 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         broadcastHandler.unregisterReceiver()
         disposable.clear()
+        handler.removeCallbacksAndMessages(null) // Detener el handler al cerrar la actividad
     }
 }

@@ -64,6 +64,7 @@ dependencies {
     implementation(libs.logging.interceptor)
     implementation(libs.core)
     implementation(libs.zxing.android.embedded)
+    implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
