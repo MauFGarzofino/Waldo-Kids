@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import android.os.Handler
 import android.os.Looper
+import com.example.waldo_kids.Classes.PhonePermissions
 import com.example.waldo_kids.DTO.ConnectionStatusDto
 import com.example.waldo_kids.utils.ConnectivityChecker
 import com.example.waldo_kids.Repository.ConnectionStatusRepository
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         startConnectivityCheck()
         connectionStatusRepository = ConnectionStatusRepository(REST.getRestEngine().create(ApiService::class.java), this)
         updateConnectionStatusPeriodically()
+        PhonePermissions.checkAndRequestCallPhonePermission(this)
     }
 
     private fun startConnectivityCheck() {
@@ -90,17 +92,26 @@ class MainActivity : AppCompatActivity() {
     private fun checkConnectivity() {
         val connectivityChecker = ConnectivityChecker(this)
 
-        if (!connectivityChecker.isNetworkAvailable()) {
-            Log.e("Connectivity", "PRUEBA No network available")
-        } else {
-            // Usa coroutines para llamar al método suspendido
-            lifecycleScope.launch {
-                val hasInternet = connectivityChecker.isInternetAccessible()
-                if (!hasInternet) {
-                    Log.e("Connectivity", "PRUEBA No internet access")
-                } else {
-                    Log.d("Connectivity", "PRUEBA Internet is accessible")
-                }
+        lifecycleScope.launch {
+            val connectionStatus: String = when {
+                !connectivityChecker.isNetworkAvailable() -> "Sin conexión"
+                !connectivityChecker.isInternetAccessibleWithRetry() -> "Sin acceso a internet"
+                else -> "Internet disponible"
+            }
+
+            // Log para verificar el estado
+            Log.d("Connectivity", "Estado de la conexión: $connectionStatus")
+
+            // Envía el estado al backend
+            val userId = firebaseAuth.currentUser?.uid
+            if (userId != null) {
+                val connectionStatusDto = ConnectionStatusDto(
+                    userId = userId,
+                    connectionStatus = connectionStatus
+                )
+                connectionStatusRepository.updateConnectionStatus(connectionStatusDto)
+            } else {
+                Log.e("Connectivity", "No se puede enviar el estado de conexión: usuario no autenticado.")
             }
         }
     }
@@ -112,27 +123,28 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             while (true) {
-                val isConnected = connectivityChecker.isNetworkAvailable() && connectivityChecker.isInternetAccessible()
+                val connectionStatus: String = when {
+                    !connectivityChecker.isNetworkAvailable() -> "Red no disponible"
+                    !connectivityChecker.isInternetAccessibleWithRetry() -> "Sin acceso a internet"
+                    else -> "Internet disponible"
+                }
 
                 val connectionStatusDto = ConnectionStatusDto(
                     userId = userId,
-                    connectionStatus = isConnected.toString()
+                    connectionStatus = connectionStatus
                 )
-                if (!isConnected) {
-                    // Guardar en caché si no hay conexión
+
+                if (connectionStatus == "Red no disponible" || connectionStatus == "Sin acceso a internet") {
                     connectionStatusCache.saveConnectionStatus(connectionStatusDto)
                 } else {
-                    // Enviar todos los registros almacenados
                     val cachedStatuses = connectionStatusCache.getConnectionStatusCache()
                     cachedStatuses.forEach { cachedStatus ->
                         connectionStatusRepository.updateConnectionStatus(cachedStatus)
                     }
-                    // Enviar el estado actual y limpiar la caché
                     connectionStatusRepository.updateConnectionStatus(connectionStatusDto)
                     connectionStatusCache.clearCache()
                 }
 
-                // Esperar 5 segundos antes de repetir
                 delay(5000)
             }
         }
