@@ -41,7 +41,7 @@ class ConnectivityChecker(private val context: Context) {
     }
 
     // Lógica de reintentos
-    suspend fun isInternetAccessibleWithRetry(retries: Int = 2): Boolean {
+    suspend fun isInternetAccessibleWithRetry(retries: Int = 1): Boolean {
         repeat(retries) {
             if (isInternetAccessible()) return true
             delay(1000)

@@ -124,7 +124,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             while (true) {
                 val connectionStatus: String = when {
-                    !connectivityChecker.isNetworkAvailable() -> "Sin conexión"
+                    !connectivityChecker.isNetworkAvailable() -> "Red no disponible"
                     !connectivityChecker.isInternetAccessibleWithRetry() -> "Sin acceso a internet"
                     else -> "Internet disponible"
                 }
@@ -134,7 +134,7 @@ class MainActivity : AppCompatActivity() {
                     connectionStatus = connectionStatus
                 )
 
-                if (connectionStatus == "Sin conexión" || connectionStatus == "Sin acceso a internet") {
+                if (connectionStatus == "Red no disponible" || connectionStatus == "Sin acceso a internet") {
                     connectionStatusCache.saveConnectionStatus(connectionStatusDto)
                 } else {
                     val cachedStatuses = connectionStatusCache.getConnectionStatusCache()
