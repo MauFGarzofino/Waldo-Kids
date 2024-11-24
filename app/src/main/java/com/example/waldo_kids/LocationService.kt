@@ -64,7 +64,7 @@ class LocationService() : Service() {
         val notification: Notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("Tracking Location")
             .setContentText("Tracking your location in the background.")
-            .setSmallIcon(R.drawable.img)
+            .setSmallIcon(R.drawable.error)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
