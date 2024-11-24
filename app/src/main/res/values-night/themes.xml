@@ -3,5 +3,9 @@
     <style name="Base.Theme.WaldoKids" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">@color/color_grow</item>
+        <item name="colorSecondary">@color/color_yellow</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSurface">@color/color_screen</item>
     </style>
 </resources>

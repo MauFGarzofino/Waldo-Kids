@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import android.os.Handler
 import android.os.Looper
+import com.example.waldo_kids.Classes.PhonePermissions
 import com.example.waldo_kids.DTO.ConnectionStatusDto
 import com.example.waldo_kids.utils.ConnectivityChecker
 import com.example.waldo_kids.Repository.ConnectionStatusRepository
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         startConnectivityCheck()
         connectionStatusRepository = ConnectionStatusRepository(REST.getRestEngine().create(ApiService::class.java), this)
         updateConnectionStatusPeriodically()
+        PhonePermissions.checkAndRequestCallPhonePermission(this)
     }
 
     private fun startConnectivityCheck() {
