@@ -118,7 +118,7 @@ class MainActivity : AppCompatActivity() {
 
                 val connectionStatusDto = ConnectionStatusDto(
                     userId = userId,
-                    connectionStatus = isConnected.toString()
+                    connectionStatus = if(isConnected) "Red no disponible" else "Sin acceso a internet"
                 )
                 if (!isConnected) {
                     // Guardar en caché si no hay conexión
